@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Misi Pertama: Petualangan Garis Bilangan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Paytone+One&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.7.77/Tone.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            touch-action: manipulation;
+        }
+        .font-title {
+            font-family: 'Paytone One', sans-serif;
+        }
+        .slide {
+            display: none;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        .slide.active {
+            display: flex;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .progress-bar-fill {
+            transition: width 0.5s ease-in-out;
+        }
+        .draggable {
+            cursor: grab;
+            user-select: none;
+        }
+        .dragging {
+            opacity: 0.5;
+            cursor: grabbing;
+        }
+        .drop-target {
+            transition: background-color 0.2s;
+        }
+        .drop-target.over {
+            background-color: rgba(255, 215, 0, 0.3);
+            border-style: dashed;
+        }
+        .score-popup {
+            animation: score-pop 0.5s ease-out;
+        }
+        @keyframes score-pop {
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            50% { transform: translateY(-20px) scale(1.2); opacity: 1; }
+            100% { transform: translateY(-40px) scale(1.2); opacity: 0; }
+        }
+    </style>
+</head>
+<body class="bg-amber-50 text-gray-800 overflow-hidden">
+
+    <!-- Container Utama -->
+    <div class="min-h-screen flex flex-col items-center justify-center p-4 bg-cover bg-center" style="background-image: url('https://placehold.co/1200x800/a3e635/4d7c0f?text=Latar+Petualangan');">
+
+        <div id="game-container" class="relative w-full max-w-4xl h-[90vh] max-h-[600px] bg-amber-100 rounded-2xl shadow-2xl border-4 border-amber-800 flex flex-col overflow-hidden">
+
+            <!-- Header Global -->
+            <header class="p-3 bg-amber-700 text-white flex items-center justify-between z-10">
+                <div class="w-1/3">
+                    <h2 class="text-xs md:text-sm font-bold">MISI 1: NILAI TERSEMBUNYI</h2>
+                </div>
+                <div class="w-1/3 text-center">
+                    <div class="w-full bg-amber-900 rounded-full h-4">
+                        <div id="progress-bar" class="bg-yellow-400 h-4 rounded-full progress-bar-fill" style="width: 12.5%;"></div>
+                    </div>
+                </div>
+                <div id="score-container" class="w-1/3 flex items-center justify-end gap-2">
+                     <div class="relative">
+                        <span id="score-popup-text" class="absolute right-0 bottom-full mb-2 text-lg font-bold text-yellow-300"></span>
+                        <svg class="w-8 h-8 text-yellow-300" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 a 1 1 0 000-16 8 8 0 000 16zm.707-10.293a1 1 0 00-1.414-1.414l-3 3a1 1 0 001.414 1.414L10 9.414l1.293 1.293a1 1 0 001.414-1.414l-2-2z"/></svg>
+                    </div>
+                    <span class="font-title text-xl" id="score">0</span>
+                    <span class="text-xs">Kristal Poin</span>
+                </div>
+            </header>
+
+            <!-- Konten Slide -->
+            <main class="flex-grow flex flex-col items-center justify-center p-4 md:p-8 text-center overflow-y-auto">
+
+                <!-- Slide 1: Intro -->
+                <section id="slide-1" class="slide active w-full h-full flex-col items-center justify-center">
+                    <h1 class="text-4xl md:text-6xl font-title text-amber-900 mb-4">Selamat Datang, <br>Petualang Angka!</h1>
+                    <p class="max-w-md mx-auto mb-8">Kamu akan memulai **Misi Pertama: Petualangan Garis Bilangan & Nilai Tersembunyi!** Kumpulkan **Kristal Poin** di setiap tantangan. Siap?</p>
+                    <button data-next="2" class="next-btn bg-blue-600 text-white font-bold py-3 px-8 rounded-full shadow-lg transform hover:scale-105 transition-transform">MULAI PETUALANGAN!</button>
+                </section>
+
+                <!-- Slide 2: Tujuan Belajar -->
+                <section id="slide-2" class="slide w-full h-full flex-col items-center justify-center">
+                    <h1 class="text-3xl md:text-5xl font-title text-amber-900 mb-6">Misi Kita Hari Ini</h1>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-3xl mx-auto mb-8">
+                        <div class="bg-amber-200 p-4 rounded-lg shadow">
+                            <h3 class="font-bold text-lg text-amber-800">1. Mengidentifikasi Nilai Tempat</h3>
+                            <p class="text-sm">Menemukan nilai tersembunyi setiap angka.</p>
+                        </div>
+                        <div class="bg-amber-200 p-4 rounded-lg shadow">
+                            <h3 class="font-bold text-lg text-amber-800">2. Mengurutkan Bilangan</h3>
+                            <p class="text-sm">Menyusun bilangan dari terkecil ke terbesar.</p>
+                        </div>
+                        <div class="bg-amber-200 p-4 rounded-lg shadow">
+                            <h3 class="font-bold text-lg text-amber-800">3. Memetakan Garis Bilangan</h3>
+                            <p class="text-sm">Menentukan posisi pasti bilangan di garis.</p>
+                        </div>
+                    </div>
+                    <button data-next="3" class="next-btn bg-blue-600 text-white font-bold py-3 px-8 rounded-full shadow-lg transform hover:scale-105 transition-transform">AKU SIAP!</button>
+                </section>
+
+                <!-- Slide 3: Diagnostic Warm-Up -->
+                <section id="slide-3" class="slide w-full h-full flex-col items-center justify-center">
+                    <h1 class="text-3xl md:text-4xl font-title text-amber-900 mb-2">Pemanasan: Tantangan Kodu Angka</h1>
+                    <p class="mb-4">Seret & lepas kartu angka ke posisi yang tepat di Garis Bilangan Misteri!</p>
+                    <div id="warmup-number-line-container" class="w-full max-w-2xl mx-auto bg-amber-200 p-4 rounded-lg shadow-inner">
+                        <div class="relative h-2 bg-gray-400 rounded-full">
+                            <div class="absolute -top-6 -left-2 text-sm">0</div>
+                            <div class="absolute -top-6 left-1/2 -translate-x-1/2 text-sm">2.5</div>
+                            <div class="absolute -top-6 -right-2 text-sm">5</div>
+                            <div id="drop-0_7" data-value="0.7" class="drop-target absolute top-1/2 -translate-y-1/2 w-12 h-12 rounded-full border-2 border-gray-500" style="left: 14%;"></div>
+                            <div id="drop-1_5" data-value="1.5" class="drop-target absolute top-1/2 -translate-y-1/2 w-12 h-12 rounded-full border-2 border-gray-500" style="left: 30%;"></div>
+                            <div id="drop-2_9" data-value="2.9" class="drop-target absolute top-1/2 -translate-y-1/2 w-12 h-12 rounded-full border-2 border-gray-500" style="left: 58%;"></div>
+                            <div id="drop-4_2" data-value="4.2" class="drop-target absolute top-1/2 -translate-y-1/2 w-12 h-12 rounded-full border-2 border-gray-500" style="left: 84%;"></div>
+                        </div>
+                    </div>
+                    <div id="warmup-cards" class="flex gap-4 mt-6">
+                        <div draggable="true" data-value="4.2" class="draggable bg-white p-4 rounded-lg shadow-md font-bold text-xl">4,2</div>
+                        <div draggable="true" data-value="1.5" class="draggable bg-white p-4 rounded-lg shadow-md font-bold text-xl">1,5</div>
+                        <div draggable="true" data-value="0.7" class="draggable bg-white p-4 rounded-lg shadow-md font-bold text-xl">0,7</div>
+                        <div draggable="true" data-value="2.9" class="draggable bg-white p-4 rounded-lg shadow-md font-bold text-xl">2,9</div>
+                    </div>
+                    <button id="warmup-next-btn" data-next="4" class="next-btn bg-gray-400 text-white font-bold py-2 px-6 rounded-full mt-4" disabled>Lanjut</button>
+                </section>
+                
+                <!-- Slide 4: Real World Connection -->
+                <section id="slide-4" class="slide w-full h-full flex-col items-center justify-center">
+                    <h1 class="text-3xl md:text-4xl font-title text-amber-900 mb-2">Pencari Koordinat Harta Karun</h1>
+                    <p class="max-w-xl mx-auto mb-4">Urutkan barang-barang ini dari **paling murah** ke **paling mahal** untuk membuka peti harta karun!</p>
+                    <div class="flex flex-col md:flex-row gap-8 items-center">
+                        <div id="treasure-items" class="flex flex-col gap-3">
+                            <div draggable="true" data-price="12000" class="draggable bg-white p-2 rounded-lg shadow flex items-center gap-2">Peta: <span class="font-bold">Rp 12.000</span></div>
+                            <div draggable="true" data-price="15500" class="draggable bg-white p-2 rounded-lg shadow flex items-center gap-2">Tali Panjat: <span class="font-bold">Rp 15.500</span></div>
+                             <div draggable="true" data-price="12050" class="draggable bg-white p-2 rounded-lg shadow flex items-center gap-2">Obor: <span class="font-bold">Rp 12.050</span></div>
+                            <div draggable="true" data-price="15250" class="draggable bg-white p-2 rounded-lg shadow flex items-center gap-2">Kompas: <span class="font-bold">Rp 15.250</span></div>
+                        </div>
+                        <div class="flex flex-col gap-2">
+                            <div data-order="1" class="drop-target treasure-drop bg-amber-200 p-2 w-64 h-12 rounded-lg flex items-center justify-center">Paling Murah</div>
+                            <div data-order="2" class="drop-target treasure-drop bg-amber-200 p-2 w-64 h-12 rounded-lg flex items-center justify-center"></div>
+                            <div data-order="3" class="drop-target treasure-drop bg-amber-200 p-2 w-64 h-12 rounded-lg flex items-center justify-center"></div>
+                            <div data-order="4" class="drop-target treasure-drop bg-amber-200 p-2 w-64 h-12 rounded-lg flex items-center justify-center">Paling Mahal</div>
+                        </div>
+                    </div>
+                     <button id="treasure-check-btn" data-next="5" class="bg-blue-600 text-white font-bold py-2 px-6 rounded-full mt-4 opacity-50 cursor-not-allowed" disabled>Buka Petunjuk</button>
+                </section>
+
+                <!-- Slide 5: Concept Exploration -->
+                <section id="slide-5" class="slide w-full h-full flex-col items-center justify-center">
+                     <h1 class="text-3xl md:text-4xl font-title text-amber-900 mb-2">Menjelajahi Kastil Nilai Tempat</h1>
+                    <p class="max-w-xl mx-auto mb-4">Seret blok yang benar untuk membangun angka <span class="font-bold text-2xl">243,5</span>!</p>
+                    <div class="flex flex-col md:flex-row gap-4 w-full">
+                        <div class="w-full md:w-1/4 flex flex-col items-center gap-2">
+                            <h3 class="font-bold">Blok Bangunan</h3>
+                             <div draggable="true" data-value="100" class="draggable bg-red-400 p-2 rounded text-white w-24 text-center">Ratusan</div>
+                             <div draggable="true" data-value="10" class="draggable bg-blue-400 p-2 rounded text-white w-24 text-center">Puluhan</div>
+                             <div draggable="true" data-value="1" class="draggable bg-green-400 p-2 rounded text-white w-24 text-center">Satuan</div>
+                             <div draggable="true" data-value="0.1" class="draggable bg-yellow-400 p-2 rounded text-white w-24 text-center">Persepuluhan</div>
+                        </div>
+                        <div class="w-full md:w-3/4 grid grid-cols-2 lg:grid-cols-4 gap-2">
+                             <div data-type="100" data-target="2" class="castle-drop drop-target bg-red-100 p-2 rounded-lg min-h-[150px]">
+                                <h4 class="font-bold">Ruang Ratusan (<span class="count">0</span>/2)</h4></div>
+                             <div data-type="10" data-target="4" class="castle-drop drop-target bg-blue-100 p-2 rounded-lg min-h-[150px]">
+                                <h4 class="font-bold">Ruang Puluhan (<span class="count">0</span>/4)</h4></div>
+                             <div data-type="1" data-target="3" class="castle-drop drop-target bg-green-100 p-2 rounded-lg min-h-[150px]">
+                                <h4 class="font-bold">Ruang Satuan (<span class="count">0</span>/3)</h4></div>
+                             <div data-type="0.1" data-target="5" class="castle-drop drop-target bg-yellow-100 p-2 rounded-lg min-h-[150px]">
+                                <h4 class="font-bold">Ruang Persepuluhan (<span class="count">0</span>/5)</h4></div>
+                        </div>
+                    </div>
+                     <button id="castle-next-btn" data-next="6" class="next-btn bg-gray-400 text-white font-bold py-2 px-6 rounded-full mt-4" disabled>Lanjut</button>
+                </section>
+                
+                <!-- Slide 6: Guided Practice -->
+                <section id="slide-6" class="slide w-full h-full flex-col items-center justify-center">
+                     <h1 class="text-3xl md:text-4xl font-title text-amber-900 mb-2">Number Line Race!</h1>
+                    <p class="mb-4">Klik posisi yang tepat untuk angka <span id="race-number" class="font-bold text-2xl">3,7</span> di garis bilangan agar mobil melaju!</p>
+                    <div class="w-full max-w-2xl mx-auto p-4 relative">
+                        <img id="race-car" src="https://placehold.co/60x30/f87171/ffffff?text=MOBIL" alt="Mobil Balap" class="absolute -top-4 h-8 transition-all duration-500" style="left: 0%;">
+                        <div id="race-track" class="relative h-4 bg-gray-400 rounded-full cursor-pointer">
+                            <div class="absolute -bottom-6 left-0 text-sm">3</div>
+                            <div class="absolute -bottom-6 right-0 text-sm">4</div>
+                            <div id="feedback-marker" class="absolute w-4 h-4 rounded-full -top-1 hidden"></div>
+                        </div>
+                        <div class="text-right mt-2 text-sm">🏁 Garis Finis</div>
+                    </div>
+                    <div id="race-feedback" class="mt-4 font-bold h-6"></div>
+                </section>
+
+                <!-- Slide 7: Independent Practice -->
+                <section id="slide-7" class="slide w-full h-full flex-col items-center justify-center">
+                    <h1 class="text-3xl md:text-4xl font-title text-amber-900 mb-2">Tantangan Pemecah Kode!</h1>
+                    <p class="mb-4">Pecahkan 3 kode ini untuk membuka brankas harta karun!</p>
+                    <div id="quiz-container" class="w-full max-w-lg mx-auto">
+                        <!-- Quiz questions will be injected here -->
+                    </div>
+                </section>
+                
+                <!-- Slide 8: Reflection -->
+                <section id="slide-8" class="slide w-full h-full flex-col items-center justify-center">
+                    <h1 class="text-4xl md:text-6xl font-title text-amber-900 mb-4">Misi Selesai!</h1>
+                    <p class="text-lg">Kamu berhasil mengumpulkan <span id="final-score" class="font-bold text-2xl">0</span> Kristal Poin!</p>
+                    <div id="badge-container" class="my-6">
+                        <!-- Badge will be shown here -->
+                    </div>
+                     <p class="mb-4">Bagian mana yang paling kamu sukai?</p>
+                    <div class="flex gap-4">
+                        <button class="bg-blue-200 p-3 rounded-lg hover:bg-blue-300">Balapan Mobil</button>
+                        <button class="bg-green-200 p-3 rounded-lg hover:bg-green-300">Buka Peti</button>
+                        <button class="bg-red-200 p-3 rounded-lg hover:bg-red-300">Membangun Kastil</button>
+                    </div>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // State
+    let currentSlide = 1;
+    let kristalPoin = 0;
+    const totalSlides = 8;
+    let audioInitialized = false;
+
+    // Audio Synthesis variables
+    let synth, membraneSynth;
+
+    // Function to initialize audio context on user interaction
+    function initAudio() {
+        if (!audioInitialized && typeof Tone !== 'undefined') {
+            // Tone.start() is required to start the audio context in the browser
+            Tone.start().then(() => {
+                synth = new Tone.Synth().toDestination();
+                membraneSynth = new Tone.MembraneSynth().toDestination();
+                audioInitialized = true;
+                console.log("Audio context started.");
+            });
+        }
+    }
+
+    const correctSound = () => {
+        if (audioInitialized) synth.triggerAttackRelease("C5", "8n", Tone.now());
+    };
+    const incorrectSound = () => {
+        if (audioInitialized) synth.triggerAttackRelease("A2", "8n", Tone.now());
+    };
+    const nextSlideSound = () => {
+        if (audioInitialized) membraneSynth.triggerAttackRelease("C2", "8n");
+    };
+
+
+    // DOM Elements
+    const slides = document.querySelectorAll('.slide');
+    const progressBar = document.getElementById('progress-bar');
+    const scoreDisplay = document.getElementById('score');
+    const scorePopupText = document.getElementById('score-popup-text');
+
+    // --- Core Functions ---
+    function showSlide(slideIndex) {
+        slides.forEach(slide => slide.classList.remove('active'));
+        const activeSlide = document.getElementById(`slide-${slideIndex}`);
+        if (activeSlide) {
+            activeSlide.classList.add('active');
+            updateProgressBar(slideIndex);
+        }
+        if(slideIndex === 6) initRace();
+        if(slideIndex === 7) initQuiz();
+    }
+
+    function updateProgressBar(slideIndex) {
+        const progress = (slideIndex / totalSlides) * 100;
+        progressBar.style.width = `${progress}%`;
+    }
+
+    function updateScore(points) {
+        kristalPoin += points;
+        scoreDisplay.textContent = kristalPoin;
+        
+        scorePopupText.textContent = `+${points}`;
+        scorePopupText.classList.add('score-popup');
+        setTimeout(() => {
+            scorePopupText.classList.remove('score-popup');
+            scorePopupText.textContent = '';
+        }, 500);
+        
+        correctSound();
+    }
+    
+    // --- Navigation ---
+    document.querySelectorAll('.next-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            initAudio(); // Initialize on first click
+            currentSlide = parseInt(btn.dataset.next);
+            showSlide(currentSlide);
+            nextSlideSound();
+        });
+    });
+
+    // --- Slide 3: Warm-Up Drag & Drop ---
+    const warmupDraggables = document.querySelectorAll('#warmup-cards .draggable');
+    const warmupDropTargets = document.querySelectorAll('#warmup-number-line-container .drop-target');
+    let warmupCorrectDrops = 0;
+    
+    function setupDragAndDrop(draggables, dropTargets, onCorrectDrop) {
+        let draggedItem = null;
+
+        draggables.forEach(draggable => {
+            draggable.addEventListener('dragstart', (e) => {
+                draggedItem = e.target;
+                setTimeout(() => e.target.classList.add('dragging'), 0);
+            });
+            draggable.addEventListener('dragend', () => {
+                draggedItem.classList.remove('dragging');
+                draggedItem = null;
+            });
+        });
+
+        dropTargets.forEach(target => {
+            target.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                target.classList.add('over');
+            });
+            target.addEventListener('dragleave', () => target.classList.remove('over'));
+            target.addEventListener('drop', (e) => {
+                e.preventDefault();
+                target.classList.remove('over');
+                if (draggedItem) {
+                    onCorrectDrop(draggedItem, target);
+                }
+            });
+        });
+    }
+
+    function handleWarmupDrop(item, target) {
+        if (item.dataset.value === target.dataset.value) {
+            target.innerHTML = '';
+            target.appendChild(item);
+            target.classList.add('bg-green-300');
+            item.setAttribute('draggable', 'false');
+            item.classList.remove('draggable');
+            warmupCorrectDrops++;
+            correctSound();
+            if (warmupCorrectDrops === warmupDraggables.length) {
+                const btn = document.getElementById('warmup-next-btn');
+                btn.disabled = false;
+                btn.classList.remove('bg-gray-400');
+                btn.classList.add('bg-blue-600');
+            }
+        } else {
+            incorrectSound();
+        }
+    }
+    setupDragAndDrop(warmupDraggables, warmupDropTargets, handleWarmupDrop);
+    
+    // --- Slide 4: Treasure Chest ---
+    const treasureDraggables = document.querySelectorAll('#treasure-items .draggable');
+    const treasureDropTargets = document.querySelectorAll('.treasure-drop');
+    const priceOrder = [12000, 12050, 15250, 15500];
+    let treasurePlaced = 0;
+    
+    function handleTreasureDrop(item, target) {
+        if(target.children.length === 0) {
+            target.textContent = '';
+            target.appendChild(item);
+            item.classList.remove('draggable');
+            treasurePlaced++;
+            
+            if (treasurePlaced === treasureDraggables.length) {
+                const btn = document.getElementById('treasure-check-btn');
+                btn.disabled = false;
+                btn.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+        }
+    }
+    setupDragAndDrop(treasureDraggables, treasureDropTargets, handleTreasureDrop);
+    
+    document.getElementById('treasure-check-btn').addEventListener('click', function() {
+        initAudio(); // Ensure audio is ready for feedback sounds
+        let isCorrect = true;
+        treasureDropTargets.forEach((target, index) => {
+            const item = target.querySelector('div');
+            if (!item || parseInt(item.dataset.price) !== priceOrder[index]) {
+                isCorrect = false;
+                target.classList.add('bg-red-300');
+            } else {
+                target.classList.add('bg-green-300');
+            }
+        });
+        
+        if (isCorrect) {
+            updateScore(20);
+            setTimeout(() => {
+                currentSlide = 5;
+                showSlide(currentSlide);
+            }, 1000);
+        } else {
+            incorrectSound();
+            alert("Urutan belum tepat, coba lagi!");
+            // Reset state for retry
+             setTimeout(() => {
+                const itemContainer = document.getElementById('treasure-items');
+                treasureDropTargets.forEach(target => {
+                    const child = target.querySelector('div');
+                    if (child) {
+                       itemContainer.appendChild(child);
+                       child.classList.add('draggable');
+                    }
+                    target.innerHTML = target.dataset.order === "1" ? "Paling Murah" : target.dataset.order === "4" ? "Paling Mahal" : "";
+                    target.classList.remove('bg-red-300', 'bg-green-300');
+                });
+                treasurePlaced = 0;
+                this.disabled = true;
+                this.classList.add('opacity-50', 'cursor-not-allowed');
+            }, 1500);
+        }
+    });
+
+    // --- Slide 5: Castle ---
+    const castleDraggables = document.querySelectorAll('.draggable[data-value]');
+    const castleDropTargets = document.querySelectorAll('.castle-drop');
+    
+    function handleCastleDrop(item, target) {
+        const itemValue = item.dataset.value;
+        const targetType = target.dataset.type;
+        
+        if (itemValue === targetType) {
+            const countEl = target.querySelector('.count');
+            const currentCount = parseInt(countEl.textContent);
+            const targetCount = parseInt(target.dataset.target);
+
+            if (currentCount < targetCount) {
+                countEl.textContent = currentCount + 1;
+                const newBlock = item.cloneNode(true);
+                newBlock.classList.remove('draggable');
+                newBlock.setAttribute('draggable', 'false');
+                target.appendChild(newBlock);
+                correctSound();
+                checkCastleCompletion();
+            } else {
+                 incorrectSound();
+            }
+        } else {
+            incorrectSound();
+        }
+    }
+    setupDragAndDrop(castleDraggables, castleDropTargets, handleCastleDrop);
+    
+    function checkCastleCompletion() {
+        let allCorrect = true;
+        castleDropTargets.forEach(target => {
+            const count = parseInt(target.querySelector('.count').textContent);
+            const targetCount = parseInt(target.dataset.target);
+            if (count !== targetCount) {
+                allCorrect = false;
+            }
+        });
+        
+        if(allCorrect) {
+            updateScore(15);
+            const btn = document.getElementById('castle-next-btn');
+            btn.disabled = false;
+            btn.classList.remove('bg-gray-400');
+            btn.classList.add('bg-blue-600');
+        }
+    }
+
+    // --- Slide 6: Number Line Race ---
+    const raceData = [
+        { number: 3.7, min: 3, max: 4, position: 70 },
+        { number: 0.25, min: 0, max: 1, position: 25 },
+        { number: 8.9, min: 8, max: 9, position: 90 },
+        { number: 5.5, min: 5, max: 6, position: 50 },
+    ];
+    let currentRaceIndex = 0;
+    const raceTrack = document.getElementById('race-track');
+    const raceCar = document.getElementById('race-car');
+    
+    function initRace() {
+        currentRaceIndex = 0;
+        raceCar.style.left = '0%';
+        loadRaceQuestion();
+    }
+
+    function loadRaceQuestion() {
+        if (currentRaceIndex >= raceData.length) {
+            document.getElementById('race-feedback').textContent = "Kamu berhasil mencapai garis finis!";
+            setTimeout(() => {
+                currentSlide = 7;
+                showSlide(currentSlide);
+            }, 1500);
+            return;
+        }
+        const data = raceData[currentRaceIndex];
+        document.getElementById('race-number').textContent = data.number.toString().replace('.',',');
+        const labels = raceTrack.querySelectorAll('div');
+        labels[0].textContent = data.min;
+        labels[1].textContent = data.max;
+        document.getElementById('race-feedback').textContent = '';
+    }
+
+    raceTrack.addEventListener('click', (e) => {
+        initAudio(); // Ensure audio is ready
+        const rect = raceTrack.getBoundingClientRect();
+        const clickX = e.clientX - rect.left;
+        const percentage = (clickX / rect.width) * 100;
+        
+        const currentQuestion = raceData[currentRaceIndex];
+        const targetPercentage = currentQuestion.position;
+        const feedbackMarker = document.getElementById('feedback-marker');
+        feedbackMarker.style.left = `${percentage}%`;
+        feedbackMarker.classList.remove('hidden');
+
+        if (Math.abs(percentage - targetPercentage) < 5) { // 5% tolerance
+            feedbackMarker.classList.add('bg-green-500');
+            feedbackMarker.classList.remove('bg-red-500');
+            document.getElementById('race-feedback').textContent = "Tepat!";
+            updateScore(10);
+            currentRaceIndex++;
+            const newCarPosition = (currentRaceIndex / raceData.length) * 95; // 95 to not overflow
+            raceCar.style.left = `${newCarPosition}%`;
+            setTimeout(loadRaceQuestion, 1000);
+        } else {
+            feedbackMarker.classList.add('bg-red-500');
+            feedbackMarker.classList.remove('bg-green-500');
+            document.getElementById('race-feedback').textContent = "Sedikit lagi, coba lagi!";
+            incorrectSound();
+        }
+         setTimeout(() => feedbackMarker.classList.add('hidden'), 1000);
+    });
+
+    // --- Slide 7: Quiz ---
+    const quizData = [
+        {
+            question: "Nilai tempat dari angka 9 pada kode rahasia <strong>5.921</strong> adalah...",
+            options: ["Satuan", "Puluhan", "Ratusan", "Ribuan"],
+            answer: "Ratusan"
+        },
+        {
+            question: "Manakah bilangan yang lebih besar untuk kode terakhir: <strong>3,7</strong> atau <strong>3,07</strong>?",
+            options: ["3,7", "3,07"],
+            answer: "3,7"
+        },
+        {
+            question: "Urutkan kunci-kunci ini dari yang terkecil: <strong>2,5; 2,05; 2,55; 2</strong>.",
+            options: ["2; 2,05; 2,5; 2,55", "2; 2,5; 2,05; 2,55", "2,05; 2,5; 2; 2,55"],
+            answer: "2; 2,05; 2,5; 2,55"
+        }
+    ];
+    let currentQuizIndex = 0;
+    
+    function initQuiz() {
+        currentQuizIndex = 0;
+        loadQuizQuestion();
+    }
+    
+    function loadQuizQuestion() {
+        const quizContainer = document.getElementById('quiz-container');
+        if (currentQuizIndex >= quizData.length) {
+            quizContainer.innerHTML = `<p class="text-xl font-bold">Kamu berhasil memecahkan semua kode!</p>`;
+            setTimeout(() => {
+                currentSlide = 8;
+                showSlide(currentSlide);
+                showFinalScore();
+            }, 1500);
+            return;
+        }
+        
+        const q = quizData[currentQuizIndex];
+        let optionsHTML = '';
+        q.options.forEach(opt => {
+            optionsHTML += `<button class="quiz-option w-full bg-white p-3 rounded-lg shadow hover:bg-amber-200 transition-colors my-2">${opt}</button>`;
+        });
+        
+        quizContainer.innerHTML = `
+            <p class="mb-4 text-lg">${q.question}</p>
+            <div class="flex flex-col">${optionsHTML}</div>
+        `;
+        
+        document.querySelectorAll('.quiz-option').forEach(btn => {
+            btn.addEventListener('click', handleQuizAnswer);
+        });
+    }
+
+    function handleQuizAnswer(e) {
+        initAudio(); // Ensure audio is ready
+        const selectedOption = e.target.textContent;
+        const correctAnwer = quizData[currentQuizIndex].answer;
+        const allButtons = document.querySelectorAll('.quiz-option');
+
+        allButtons.forEach(btn => {
+            btn.disabled = true;
+            if (btn.textContent === correctAnwer) {
+                btn.classList.add('bg-green-500', 'text-white');
+            }
+        });
+        
+        if (selectedOption === correctAnwer) {
+            updateScore(15);
+        } else {
+            e.target.classList.add('bg-red-500', 'text-white');
+            incorrectSound();
+        }
+        
+        currentQuizIndex++;
+        setTimeout(loadQuizQuestion, 1500);
+    }
+    
+    // --- Slide 8: Final Score ---
+    function showFinalScore() {
+        document.getElementById('final-score').textContent = kristalPoin;
+        const badgeContainer = document.getElementById('badge-container');
+        let badgeHTML = '';
+        if (kristalPoin >= 80) {
+            badgeHTML = `
+                <div class="bg-yellow-400 text-yellow-900 font-bold p-4 rounded-lg inline-block shadow-lg">
+                    <p>🏆 Lencana Penjelajah Angka 🏆</p>
+                </div>`;
+        } else {
+            badgeHTML = `<p class="text-gray-600">Terus berlatih untuk mendapatkan lencana!</p>`;
+        }
+        badgeContainer.innerHTML = badgeHTML;
+    }
+    
+    // Initialize
+    showSlide(currentSlide);
+});
+</script>
+
+</body>
+</html>
+
